@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark light">
+<title>Calendude — Dashboard</title>
+<style>
+/* ─── CSS Variables ─── */
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', 'JetBrains Mono', monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+
+  --transition: 150ms ease;
+
+  /* ─── palette shared tokens ─── */
+  --green-bg: rgba(34, 197, 94, 0.12);
+  --green-text: #22c55e;
+  --green-dot: #22c55e;
+
+  --yellow-bg: rgba(234, 179, 8, 0.12);
+  --yellow-text: #eab308;
+  --yellow-dot: #eab308;
+
+  --red-bg: rgba(239, 68, 68, 0.12);
+  --red-text: #ef4444;
+  --red-dot: #ef4444;
+
+  --gray-bg: rgba(156, 163, 175, 0.10);
+  --gray-text: #9ca3af;
+
+  --blue-bg: rgba(96, 165, 250, 0.12);
+  --blue-text: #60a5fa;
+}
+
+/* ─── Dark (default) ─── */
+[data-theme="dark"] {
+  --bg-root: #0d0d0d;
+  --bg-card: #141414;
+  --bg-card-hover: #1a1a1a;
+  --bg-subtle: rgba(255,255,255,0.04);
+  --bg-input: #1c1c1c;
+
+  --border-default: rgba(255,255,255,0.08);
+  --border-strong: rgba(255,255,255,0.12);
+
+  --text-primary: #f1f1f1;
+  --text-secondary: #a0a0a0;
+  --text-tertiary: #666;
+
+  --btn-primary-bg: #f1f1f1;
+  --btn-primary-text: #0d0d0d;
+  --btn-primary-hover: #fff;
+
+  --btn-secondary-bg: rgba(255,255,255,0.06);
+  --btn-secondary-text: #d4d4d4;
+  --btn-secondary-hover: rgba(255,255,255,0.10);
+
+  --skeleton-shine: rgba(255,255,255,0.05);
+}
+
+/* ─── Light ─── */
+[data-theme="light"] {
+  --bg-root: #f8f8f8;
+  --bg-card: #fff;
+  --bg-card-hover: #fafafa;
+  --bg-subtle: rgba(0,0,0,0.02);
+  --bg-input: #f2f2f2;
+
+  --border-default: rgba(0,0,0,0.06);
+  --border-strong: rgba(0,0,0,0.10);
+
+  --text-primary: #171717;
+  --text-secondary: #525252;
+  --text-tertiary: #999;
+
+  --btn-primary-bg: #171717;
+  --btn-primary-text: #fff;
+  --btn-primary-hover: #000;
+
+  --btn-secondary-bg: rgba(0,0,0,0.04);
+  --btn-secondary-text: #404040;
+  --btn-secondary-hover: rgba(0,0,0,0.07);
+
+  --skeleton-shine: rgba(0,0,0,0.04);
+}
+
+/* ─── Reset & Base ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-root);
+  color: var(--text-primary);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ─── Container ─── */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ─── Header ─── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border-default);
+  margin-bottom: 32px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.logo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+}
+
+.nav a {
+  text-decoration: none;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition), color var(--transition);
+}
+
+.nav a:hover { background: var(--bg-subtle); color: var(--text-primary); }
+
+.nav a.active {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.header-right { display: flex; align-items: center; gap: 8px; }
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all var(--transition);
+}
+
+.theme-toggle:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+/* ─── Section Titles ─── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.section-badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+/* ─── Card Grid ─── */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 36px;
+}
+
+/* ─── Connection Card ─── */
+.conn-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.conn-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.conn-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.provider-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.provider-icon.google {
+  background: rgba(66, 133, 244, 0.12);
+  color: #4285f4;
+}
+
+.provider-icon.microsoft {
+  background: rgba(0, 120, 212, 0.12);
+  color: #0078d4;
+}
+
+.provider-info { min-width: 0; }
+
+.provider-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.provider-email {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ─── Status Bar ─── */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.green { background: var(--green-dot); box-shadow: 0 0 6px var(--green-dot); }
+.status-dot.yellow { background: var(--yellow-dot); box-shadow: 0 0 6px var(--yellow-dot); }
+.status-dot.red { background: var(--red-dot); box-shadow: 0 0 6px var(--red-dot); }
+
+.status-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.status-label.green { color: var(--green-text); }
+.status-label.yellow { color: var(--yellow-text); }
+.status-label.red { color: var(--red-text); }
+
+.conn-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  padding-top: 4px;
+  border-top: 1px solid var(--border-default);
+}
+
+.health-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.health-tag.healthy { background: var(--green-bg); color: var(--green-text); }
+.health-tag.unhealthy { background: var(--red-bg); color: var(--red-text); }
+
+/* ─── Connect Buttons ─── */
+.connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 36px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border-color: var(--btn-primary-bg);
+}
+
+.btn-primary:hover {
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
+}
+
+.btn-secondary {
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+}
+
+.btn-secondary:hover {
+  background: var(--btn-secondary-hover);
+  border-color: var(--border-strong);
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  border-radius: var(--radius-sm);
+}
+
+/* ─── Table ─── */
+.table-wrap {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 36px;
+}
+
+.table-outer {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead { border-bottom: 1px solid var(--border-default); }
+
+th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+td {
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-default);
+  white-space: nowrap;
+}
+
+tbody tr:last-child td { border-bottom: none; }
+
+tbody tr { transition: background var(--transition); }
+
+tbody tr:hover { background: var(--bg-subtle); }
+
+td.text-secondary { color: var(--text-secondary); font-size: 0.8rem; }
+
+/* ─── Status Badges ─── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.badge::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.badge.approved { background: var(--green-bg); color: var(--green-text); }
+.badge.approved::before { background: var(--green-dot); }
+
+.badge.pending { background: var(--yellow-bg); color: var(--yellow-text); }
+.badge.pending::before { background: var(--yellow-dot); }
+
+.badge.denied { background: var(--red-bg); color: var(--red-text); }
+.badge.denied::before { background: var(--red-dot); }
+
+.badge.expired { background: var(--gray-bg); color: var(--gray-text); }
+.badge.expired::before { background: var(--gray-text); }
+
+/* ─── Empty State ─── */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-secondary);
+}
+
+.empty-state-icon {
+  font-size: 2rem;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.empty-state-text {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+/* ─── Quick Actions ─── */
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 36px;
+}
+
+.action-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.action-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.action-card-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+  margin-bottom: 8px;
+}
+
+.action-card-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.action-card-value code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+
+.copy-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.copy-btn.copied {
+  background: var(--green-bg);
+  border-color: var(--green-text);
+  color: var(--green-text);
+}
+
+/* ─── Loading Skeleton ─── */
+.skeleton {
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.skeleton-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 20px;
+}
+
+.skel-line { height: 12px; margin-bottom: 10px; }
+.skel-line-sm { height: 10px; width: 60%; margin-bottom: 8px; }
+.skel-line-lg { height: 14px; width: 80%; margin-bottom: 8px; }
+.skel-circle { width: 40px; height: 40px; border-radius: 50%; }
+
+.skeleton-table-row { display: flex; gap: 16px; padding: 12px 16px; align-items: center; }
+.skeleton-table-row .skel-line { margin-bottom: 0; flex: 1; }
+
+/* ─── Error State ─── */
+.error-state {
+  text-align: center;
+  padding: 36px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  margin-bottom: 36px;
+}
+
+.error-state-icon { font-size: 1.5rem; margin-bottom: 8px; }
+.error-state-text { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px; }
+
+/* ─── Refresh Indicator ─── */
+.refresh-indicator {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+  text-align: right;
+  margin-bottom: 8px;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.refresh-indicator.visible { opacity: 1; }
+
+/* ─── Footer ─── */
+.footer {
+  text-align: center;
+  padding: 24px 0;
+  border-top: 1px solid var(--border-default);
+  margin-top: 48px;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 640px) {
+  .container { padding: 0 16px; }
+
+  .header {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .header-left { gap: 16px; }
+
+  .card-grid { grid-template-columns: 1fr; }
+  .actions-grid { grid-template-columns: 1fr; }
+  .connect-actions { flex-direction: column; }
+  .connect-actions .btn { width: 100%; justify-content: center; }
+
+  th, td { padding: 10px 12px; font-size: 0.78rem; }
+  .section-header { flex-direction: column; gap: 4px; align-items: flex-start; }
+}
+
+/* ─── Utility ─── */
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ─── Header ─── -->
+  <header class="header">
+    <div class="header-left">
+      <span class="logo">Calendude</span>
+      <nav class="nav">
+        <a href="/dashboard.html" class="active">Dashboard</a>
+        <a href="#">Settings</a>
+      </nav>
+    </div>
+    <div class="header-right">
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark mode">
+        ☀️
+      </button>
+    </div>
+  </header>
+
+  <!-- ─── Refresh indicator ─── -->
+  <div class="refresh-indicator" id="refreshIndicator">Auto-refreshing...</div>
+
+  <!-- ─── Connected Calendars ─── -->
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">Connected Calendars</h2>
+      <span class="section-badge" id="connCount">0 connected</span>
+    </div>
+
+    <!-- Skeleton loading state -->
+    <div class="card-grid" id="connSkeleton">
+      <div class="skeleton-card"><div class="skel-circle skeleton"></div><div class="skel-line skel-line-lg skeleton"></div><div class="skel-line skel-line-sm skeleton"></div><div class="skel-line skeleton"></div></div>
+      <div class="skeleton-card"><div class="skel-circle skeleton"></div><div class="skel-line skel-line-lg skeleton"></div><div class="skel-line skel-line-sm skeleton"></div><div class="skel-line skeleton"></div></div>
+    </div>
+
+    <!-- Connection cards container -->
+    <div class="card-grid hidden" id="connCards"></div>
+
+    <!-- Connection error -->
+    <div class="error-state hidden" id="connError">
+      <div class="error-state-icon">⚠️</div>
+      <div class="error-state-text">Failed to load connection status.</div>
+      <button class="btn btn-secondary btn-sm" id="connRetry">Retry</button>
+    </div>
+
+    <!-- Connect buttons -->
+    <div class="connect-actions">
+      <a href="/auth/google" class="btn btn-primary">+ Connect Google Calendar</a>
+      <a href="/auth/microsoft" class="btn btn-secondary">+ Connect Microsoft Calendar</a>
+    </div>
+  </section>
+
+  <!-- ─── Recent Bookings ─── -->
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">Recent Bookings</h2>
+      <span class="section-badge" id="bookingCount">0 bookings</span>
+    </div>
+
+    <!-- Table skeleton -->
+    <div class="table-wrap" id="bookingSkeleton">
+      <div class="table-outer">
+        <table><thead><tr><th>Client</th><th>Date</th><th>Time</th><th>Duration</th><th>Status</th></tr></thead></table>
+      </div>
+      <div class="skeleton-table-row"><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div></div>
+      <div class="skeleton-table-row"><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div></div>
+      <div class="skeleton-table-row"><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div><div class="skel-line skeleton"></div></div>
+    </div>
+
+    <!-- Bookings table -->
+    <div class="table-wrap hidden" id="bookingTable">
+      <div class="table-outer">
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Duration</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="bookingBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div class="table-wrap hidden" id="bookingEmpty">
+      <div class="empty-state">
+        <div class="empty-state-icon">📅</div>
+        <div class="empty-state-text">No bookings yet. Share your Line bot with clients to get started!</div>
+      </div>
+    </div>
+
+    <!-- Booking error -->
+    <div class="error-state hidden" id="bookingError">
+      <div class="error-state-icon">⚠️</div>
+      <div class="error-state-text">Failed to load bookings.</div>
+      <button class="btn btn-secondary btn-sm" id="bookingRetry">Retry</button>
+    </div>
+  </section>
+
+  <!-- ─── Quick Actions ─── -->
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">Quick Actions</h2>
+    </div>
+
+    <div class="actions-grid">
+      <div class="action-card">
+        <div class="action-card-label">Line Bot ID</div>
+        <div class="action-card-value">
+          <code>Add after Line setup</code>
+          <button class="copy-btn" data-copy="Add after Line setup">Copy</button>
+        </div>
+      </div>
+      <div class="action-card">
+        <div class="action-card-label">Webhook URL</div>
+        <div class="action-card-value">
+          <code>https://calendude.YOUR_SUBDOMAIN.workers.dev/webhook</code>
+          <button class="copy-btn" data-copy="https://calendude.YOUR_SUBDOMAIN.workers.dev/webhook">Copy</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Footer ─── -->
+  <footer class="footer">
+    Calendude &mdash; AI-powered scheduling via Line
+  </footer>
+
+</div><!-- /.container -->
+
+<script>
+/* ═══════════════════════════════════════════════════
+   Calendude Dashboard JS
+   ═══════════════════════════════════════════════════ */
+
+(function () {
+  'use strict';
+
+  /* ─── Theme ─── */
+  const root = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  const THEME_KEY = 'calendude-theme';
+
+  function getTheme() {
+    return localStorage.getItem(THEME_KEY) || 'dark';
+  }
+
+  function applyTheme(theme) {
+    root.setAttribute('data-theme', theme);
+    themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+    localStorage.setItem(THEME_KEY, theme);
+  }
+
+  applyTheme(getTheme());
+
+  themeToggle.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+  });
+
+  /* ─── DOM Refs ─── */
+  const connSkeleton = document.getElementById('connSkeleton');
+  const connCards    = document.getElementById('connCards');
+  const connError    = document.getElementById('connError');
+  const connRetry    = document.getElementById('connRetry');
+  const connCount    = document.getElementById('connCount');
+
+  const bookingSkeleton = document.getElementById('bookingSkeleton');
+  const bookingTable    = document.getElementById('bookingTable');
+  const bookingBody     = document.getElementById('bookingBody');
+  const bookingEmpty    = document.getElementById('bookingEmpty');
+  const bookingError    = document.getElementById('bookingError');
+  const bookingRetry    = document.getElementById('bookingRetry');
+  const bookingCount    = document.getElementById('bookingCount');
+
+  const refreshIndicator = document.getElementById('refreshIndicator');
+
+  /* ─── Helpers ─── */
+
+  function relativeTime(isoString) {
+    if (!isoString) return 'Never';
+    const now = Date.now();
+    const then = new Date(isoString).getTime();
+    const diffMs = now - then;
+
+    if (diffMs < 0) return 'just now';
+
+    const seconds = Math.floor(diffMs / 1000);
+    if (seconds < 60) return seconds <= 5 ? 'just now' : `${seconds}s ago`;
+
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes} min ago`;
+
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+
+    const days = Math.floor(hours / 24);
+    if (days < 30) return `${days}d ago`;
+
+    return new Date(isoString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  /** Determine status from lastSynced + active flags */
+  function connectionStatus(account) {
+    if (!account.active) {
+      return { dot: 'red', label: 'Disconnected', cls: 'red' };
+    }
+    if (!account.lastSynced) {
+      return { dot: 'yellow', label: 'Never synced', cls: 'yellow' };
+    }
+    const diff = Date.now() - new Date(account.lastSynced).getTime();
+    if (diff > 900000) { // >15 min
+      return { dot: 'yellow', label: 'Stale', cls: 'yellow' };
+    }
+    return { dot: 'green', label: 'Syncing', cls: 'green' };
+  }
+
+  function durationMinutes(startStr, endStr) {
+    if (!startStr || !endStr) return '-';
+    const ms = new Date(endStr).getTime() - new Date(startStr).getTime();
+    const mins = Math.round(ms / 60000);
+    return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+  }
+
+  function formatTime(isoString) {
+    if (!isoString) return '-';
+    const d = new Date(isoString);
+    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  }
+
+  function formatDate(isoString) {
+    if (!isoString) return '-';
+    const d = new Date(isoString);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function capitalize(s) {
+    if (!s) return '';
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  /* ─── Render: Connections ─── */
+  function renderConnections(accounts) {
+    if (!Array.isArray(accounts) || accounts.length === 0) {
+      connCards.innerHTML = '';
+      connCards.classList.add('hidden');
+      connCount.textContent = '0 connected';
+      return;
+    }
+
+    connCount.textContent = `${accounts.length} connected`;
+    connCards.innerHTML = accounts.map((a) => {
+      const status = connectionStatus(a);
+      const isGoogle = a.provider === 'google';
+      const providerLabel = isGoogle ? 'Google Calendar' : 'Microsoft 365';
+      const iconClass = isGoogle ? 'google' : 'microsoft';
+      const iconLetter = isGoogle ? 'G' : 'M';
+
+      return `
+        <div class="conn-card">
+          <div class="conn-card-top">
+            <div class="provider-icon ${iconClass}">${iconLetter}</div>
+            <div class="provider-info">
+              <div class="provider-name">${providerLabel}</div>
+              <div class="provider-email" title="${escapeHtml(a.email || 'Unknown')}">${escapeHtml(a.email || 'Unknown')}</div>
+            </div>
+          </div>
+          <div class="status-bar">
+            <span class="status-dot ${status.cls}"></span>
+            <span class="status-label ${status.cls}">${status.label}</span>
+          </div>
+          <div class="conn-card-footer">
+            <span>Last synced: ${relativeTime(a.lastSynced)}</span>
+            <span class="health-tag ${a.healthy ? 'healthy' : 'unhealthy'}">${a.healthy ? 'Healthy' : 'Unhealthy'}</span>
+          </div>
+        </div>`;
+    }).join('');
+
+    connCards.classList.remove('hidden');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  /* ─── Render: Bookings ─── */
+  function renderBookings(bookings) {
+    if (!Array.isArray(bookings) || bookings.length === 0) {
+      bookingBody.innerHTML = '';
+      bookingTable.classList.add('hidden');
+      bookingEmpty.classList.remove('hidden');
+      bookingCount.textContent = '0 bookings';
+      return;
+    }
+
+    bookingCount.textContent = `${bookings.length} bookings`;
+    bookingEmpty.classList.add('hidden');
+    bookingTable.classList.remove('hidden');
+
+    bookingBody.innerHTML = bookings.map((b) => {
+      const start = b.proposed_start ? new Date(b.proposed_start).toISOString() : null;
+      const end   = b.proposed_end   ? new Date(b.proposed_end).toISOString()   : null;
+
+      return `
+        <tr>
+          <td>${escapeHtml(b.client_display_name || 'Client')}</td>
+          <td>${formatDate(start)}</td>
+          <td>${formatTime(start)}</td>
+          <td class="text-secondary">${durationMinutes(start, end)}</td>
+          <td><span class="badge ${b.status || 'pending'}">${capitalize(b.status || 'pending')}</span></td>
+        </tr>`;
+    }).join('');
+  }
+
+  /* ─── Fetch: Connection Status ─── */
+  async function fetchStatus() {
+    connError.classList.add('hidden');
+    connSkeleton.classList.remove('hidden');
+    connCards.classList.add('hidden');
+
+    try {
+      const res = await fetch('/dashboard/status');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      connSkeleton.classList.add('hidden');
+      renderConnections(data);
+    } catch (err) {
+      console.error('Failed to fetch connections:', err);
+      connSkeleton.classList.add('hidden');
+      connCards.classList.add('hidden');
+      connError.classList.remove('hidden');
+    }
+  }
+
+  /* ─── Fetch: Bookings ─── */
+  async function fetchBookings() {
+    bookingError.classList.add('hidden');
+    bookingEmpty.classList.add('hidden');
+    bookingTable.classList.add('hidden');
+    bookingSkeleton.classList.remove('hidden');
+
+    try {
+      const res = await fetch('/dashboard/bookings');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      bookingSkeleton.classList.add('hidden');
+      renderBookings(data);
+    } catch (err) {
+      console.error('Failed to fetch bookings:', err);
+      bookingSkeleton.classList.add('hidden');
+      bookingTable.classList.add('hidden');
+      bookingEmpty.classList.add('hidden');
+      bookingError.classList.remove('hidden');
+    }
+  }
+
+  /* ─── Fetch Both ─── */
+  function fetchAll() {
+    fetchStatus();
+    fetchBookings();
+  }
+
+  /* ─── Retry Handlers ─── */
+  connRetry.addEventListener('click', fetchStatus);
+  bookingRetry.addEventListener('click', fetchBookings);
+
+  /* ─── Copy Buttons ─── */
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const text = btn.getAttribute('data-copy');
+      if (!text) return;
+
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+          btn.classList.remove('copied');
+        }, 2000);
+      }).catch(() => {
+        // Fallback
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+          btn.classList.remove('copied');
+        }, 2000);
+      });
+    });
+  });
+
+  /* ─── Auto-refresh ─── */
+  let refreshTimer;
+  const REFRESH_INTERVAL = 30000; // 30 seconds
+
+  function startAutoRefresh() {
+    refreshTimer = setInterval(() => {
+      refreshIndicator.classList.add('visible');
+      fetchAll().finally(() => {
+        setTimeout(() => refreshIndicator.classList.remove('visible'), 1200);
+      });
+    }, REFRESH_INTERVAL);
+  }
+
+  /* ─── Init ─── */
+  fetchAll().then(startAutoRefresh);
+
+})();
+</script>
+
+</body>
+</html>
