@@ -11,7 +11,7 @@ Calendude is an agentic calendar scheduling bot for Line. Connect your Google an
 │                         CALENDUDE                               │
 │                                                                 │
 │  ┌──────────┐     ┌──────────────────┐     ┌──────────────┐    │
-│  │  Client   │────▶│  Worker API       │────▶│  Ollama Cloud │   │
+│  │  Client   │────▶│  Worker API       │────▶│   Workers AI   │   │
 │  │  (Line)   │◀────│  (TypeScript)     │◀────│  (deepseek-   │   │
 │  └──────────┘     │                   │     │   v4-pro)     │    │
 │                   │  - Line webhook   │     └──────────────┘    │
@@ -58,7 +58,7 @@ Calendude is an agentic calendar scheduling bot for Line. Connect your Google an
 - **Runtime:** Cloudflare Workers (edge compute)
 - **Database:** Cloudflare D1 (SQLite at the edge)
 - **Dashboard:** Cloudflare Pages (static site served from Worker assets)
-- **LLM:** Ollama Cloud (`deepseek-v4-pro`)
+- **LLM:** Workers AI (`gemma-sea-lion-v4-27b` for Thai, `gemma-4-26b` for general)
 - **Messaging:** Line Messaging API
 - **Calendars:** Google Calendar v3 API + Microsoft Graph API
 - **Language:** TypeScript
@@ -76,7 +76,7 @@ Before you begin, you'll need accounts and credentials from these services:
 2. **Google Cloud Console project** — for Google Calendar OAuth
 3. **Azure AD app registration** — for Microsoft 365 / Outlook Calendar OAuth
 4. **Line Developers account** — for Line Messaging API bot
-5. **Ollama Cloud account** — for LLM (`deepseek-v4-pro`)
+5. (none — Workers AI is built into Cloudflare, no separate account needed)
 6. **Node.js 20+**, npm, and Wrangler CLI
 
 Install Wrangler globally if you haven't already:
@@ -197,10 +197,8 @@ The schema creates these tables:
 Set all secrets via Wrangler. These are bound to the Worker at deploy time and accessible via `env.SECRET_NAME` in your code.
 
 ```bash
-# Ollama Cloud
-wrangler secret put OLLAMA_API_KEY
-wrangler secret put OLLAMA_ENDPOINT
-
+# Set via GitHub Actions secrets (recommended) or wrangler secret:
+wrangler secret put LINE_CHANNEL_ACCESS_TOKEN
 # Line Messaging API
 wrangler secret put LINE_CHANNEL_ACCESS_TOKEN
 wrangler secret put LINE_CHANNEL_SECRET
@@ -220,9 +218,7 @@ wrangler secret put MICROSOFT_REDIRECT_URI
 
 | Variable | Where to get it |
 |---|---|
-| `OLLAMA_API_KEY` | ollama.com → API Keys → Create Key |
-| `OLLAMA_ENDPOINT` | ollama.com → API endpoint URL (e.g., `https://api.ollama.com/v1/chat/completions`) |
-| `LINE_CHANNEL_ACCESS_TOKEN` | Line Developers → Messaging API tab → Channel Access Token |
+| LINE_CHANNEL_ACCESS_TOKEN | Line Developers → Messaging API → Channel Access Token |
 | `LINE_CHANNEL_SECRET` | Line Developers → Messaging API tab → Channel Secret |
 | `GOOGLE_CLIENT_ID` | Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client ID |
 | `GOOGLE_CLIENT_SECRET` | Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client Secret |
@@ -357,9 +353,9 @@ Set these in your GitHub repo: **Settings** → **Secrets and variables** → **
 
 ### LLM not working / generic responses
 - Check that `OLLAMA_API_KEY` and `OLLAMA_ENDPOINT` are set and valid
-- Verify the model `deepseek-v4-pro` is available in your Ollama Cloud account
-- The system currently uses a mock/fallback LLM implementation — real Ollama calls are ready to enable by uncommenting in `src/guardrails/llm-client.ts`
-
+- Workers AI is automatically available — no model provisioning needed
+- Sea-Lion v4 (Thai-optimized) + Gemma 4 run side-by-side
+- Check `dashboard.html` connection status page
 ### Wrangler authentication issues
 ```bash
 wrangler login                # Re-authenticate
@@ -459,7 +455,7 @@ The 7-layer harness ensures:
 ### Cost Estimation
 - **Cloudflare Workers:** 10M requests/month free tier
 - **Cloudflare D1:** 5GB storage, 5M reads/month free
-- **Ollama Cloud:** Usage-based (intent extraction ~300 tokens per call)
+- **Workers AI:** 10,000 free neurons/day, \$0.011/1,000 beyond
 - **Line Messaging API:** Free for basic messaging
 
 ---

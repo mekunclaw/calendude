@@ -186,9 +186,8 @@ export interface LineWebhookBody {
 
 // ─── Env Bindings ───
 export interface Env {
+  AI: Ai;
   DB: D1Database;
-  OLLAMA_API_KEY: string;
-  OLLAMA_ENDPOINT: string;
   LINE_CHANNEL_ACCESS_TOKEN: string;
   LINE_CHANNEL_SECRET: string;
   GOOGLE_CLIENT_ID: string;

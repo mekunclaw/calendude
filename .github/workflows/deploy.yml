@@ -38,8 +38,6 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
           secrets: |
-            OLLAMA_API_KEY
-            OLLAMA_ENDPOINT
             LINE_CHANNEL_ACCESS_TOKEN
             LINE_CHANNEL_SECRET
             GOOGLE_CLIENT_ID
@@ -49,8 +47,6 @@ jobs:
             MICROSOFT_CLIENT_SECRET
             MICROSOFT_REDIRECT_URI
         env:
-          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-          OLLAMA_ENDPOINT: ${{ secrets.OLLAMA_ENDPOINT }}
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}

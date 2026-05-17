@@ -101,9 +101,9 @@ What's OUT (v1+):
 │                        LINE CALE                              │
 │                                                               │
 │  ┌──────────┐     ┌──────────────────┐     ┌──────────────┐  │
-│  │  Client   │────▶│  Worker API       │────▶│  Ollama Cloud │  │
-│  │  (Line)   │◀────│  (TypeScript)     │◀────│  (deepseek-   │  │
-│  └──────────┘     │                   │     │   v4-pro)     │  │
+│  │  Client   │────▶│  Worker API       │────▶│   Workers AI   │  │
+│  │  (Line)   │◀────│  (TypeScript)     │◀────│  (Sea-Lion v4)│  │
+│  └──────────┘     │                   │     │  / Gemma 4)   │  │
 │                   │  - Line webhook   │     └──────────────┘  │
 │                   │  - Intent extract │                       │
 │                   │  - Slot compute   │     ┌──────────────┐  │
@@ -146,7 +146,7 @@ What's OUT (v1+):
 ### Data Flow: Scheduled Conversation
 
 ```
-Client (Line)                    Worker API                    Ollama
+Client (Line)                    Worker API                 Workers AI
     │                                │                           │
     │  "Meet Tuesday 2pm, 30min?"    │                           │
     │──────────────────────────────▶│                           │
@@ -286,7 +286,7 @@ Line Message
 │  └───────────────────────────────┘  │
 │       │ Clean input                 │
 │       ▼                             │
-│  LAYER 3: LLM (Structured Output)   │  ← Ollama Cloud + JSON schema enforcement
+│  LAYER 3: LLM (Structured Output)   │  ← Workers AI (Sea-Lion v4 / Gemma 4) + JSON mode
 │  ┌───────────────────────────────┐  │
 │  │ HARD SYSTEM PROMPT:           │  │
 │  │                               │  │
@@ -685,32 +685,31 @@ function getBusyWindowsForUser(userId: string, timeMin: Date, timeMax: Date): Bu
 | **API + Bot Logic** | Cloudflare Worker (TypeScript) | Global edge, free tier, Line webhook compatible |
 | **Database** | Cloudflare D1 (SQLite) | Zero-cost at MVP scale, SQL-native, good query perf |
 | **Frontend** | Cloudflare Pages (React or htmx) | Auth flow + simple dashboard, free tier |
-| **LLM** | Ollama Cloud: `deepseek-v4-pro` (structured output) | Cheap ($0.01-0.03/convo), good extraction accuracy |
+| **LLM** | Workers AI: `sea-lion-v4-27b` (Thai) + `gemma-4-26b` (general) | \$0.0002/convo, zero egress latency, native binding |
 | **Calendar Sync** | Worker Cron Triggers (every 5 min) | Free, reliable, built-in |
 | **Messaging** | Line Messaging API | Free tier: 500 msgs/month. $0.01/msg beyond. |
 | **OAuth** | Google OAuth2 + Microsoft Azure AD | Multi-provider OAuth, adapter pattern |
 | **Auth (Dashboard)** | Cloudflare Access or simple session cookie in D1 | MVP: minimal. Upgrade later. |
 
-### Ollama Cloud Cost Analysis
+### Workers AI Cost Analysis
 
 ```
-Per conversation (2-3 LLM calls):
-  Intent extraction:        ~0.003
-  Response generation:      ~0.005
-  Alternative phrasing:     ~0.005 (if needed)
-  Approval notification:    ~0.003
-                            ──────
-  Total per convo:          ~$0.016
+Per conversation (2-3 LLM calls, Sea-Lion v4 + Gemma 4):
+  Intent extraction (Sea-Lion):    ~$0.0001
+  Response generation (Gemma 4):   ~$0.0001
+  Alternative phrasing:            ~$0.0001 (if needed)
+                                   ──────
+  Total per convo:                 ~$0.0003
 
 Per user/month (est. 20 convos):
-  LLM cost: 20 × $0.016 =  $0.32
-  Line API: 20 × 2 msgs =  $0.00 (within free tier)
-  D1 + Workers:             $0.00 (free tier)
-                            ──────
-  Marginal cost/user:       ~$0.32
+  LLM cost: 20 × $0.0003 =  $0.006
+  Line API: 20 × 2 msgs =   $0.00 (within free tier)
+  D1 + Workers:              $0.00 (free tier)
+                             ──────
+  Marginal cost/user:        ~$0.006
 
-At $5/month: ~93% margin
-At $10/month: ~97% margin
+At $5/month: ~99.9% margin
+At $10/month: ~99.94% margin
 ```
 
 ---
@@ -855,7 +854,7 @@ CREATE TABLE guardrail_logs (
 | 6–7 | Calendar sync cron: provider adapter pattern. Google Calendar v3 + Microsoft Graph API. | `synced_events` populated from both providers |
 | 8–9 | Schedule engine: availability computation, slot finding, conflict detection. `findBestSlot()` with multi-calendar union. | Engine tests passing with multi-provider data |
 | 10–11 | LLM guardrail harness (Layers 1–2): pre-LLM classification, input sanitization, injection detection. | Guardrails blocking off-topic + injection attempts |
-| 12–13 | LLM integration (Layers 3–4): structured output schema, Zod validation, intent extraction. Ollama Cloud API calls. | `extractIntent()` returns validated structured JSON |
+| 12–13 | LLM integration (Layers 3–4): Workers AI binding, JSON mode, intent extraction (Sea-Lion v4 for Thai, Gemma 4 for general). | `extractIntent()` returns validated structured JSON |
 | 14–15 | Line webhook + response generation (Layers 6–7): receive messages, route through harness, output sanitization. Multi-turn conversation state. | End-to-end: Line message → guardrails → LLM → action → response |
 | 16–17 | Approval system: pending_approvals, owner Line notifications, approve/deny flow. Escalation path for fully-booked scenarios. | Full approval/escalation flow working |
 | 18–19 | Dashboard: connection status (Google + Microsoft), booking log, settings. | Dashboard live on Pages |
@@ -916,4 +915,4 @@ After this doc is reviewed and approved:
 
 Design doc complete. Covers problem, user, alternatives, recommendation, architecture, schema, interaction design, implementation plan, risks, open questions.
 
-**Recommendation:** Cloudflare Worker + D1 + Ollama Cloud. Standalone SaaS bot — no Hermes runtime in production. LLM for NL only; all scheduling logic is deterministic TypeScript.
+**Recommendation:** Cloudflare Worker + D1 + Workers AI. Standalone SaaS bot — no Hermes runtime in production. LLM for NL only; all scheduling logic is deterministic TypeScript. Uses Workers AI native binding (zero egress, zero external API key).

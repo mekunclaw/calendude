@@ -1,16 +1,26 @@
 /**
- * Layer 3: LLM Client
+ * Layer 3: LLM Client (Workers AI)
  *
- * Calls Ollama Cloud with a hard system prompt. The LLM is READ-ONLY:
+ * Uses Cloudflare Workers AI with the native Ai binding — no external API
+ * keys, no egress latency, no separate billing. The LLM is READ-ONLY:
  * it never touches D1, never creates events. It's a pure function:
  * text in → ExtractedIntent JSON out.
  *
- * TODO: Replace mock implementation with real Ollama Cloud fetch when
- * API is available. The mock returns deterministic results based on
- * keyword matching, which is sufficient for testing the pipeline.
+ * Model strategy:
+ *   Primary (intent extraction): @cf/aisingapore/gemma-sea-lion-v4-27b-it
+ *     — Purpose-built for Southeast Asian languages (Thai, Indonesian, etc.)
+ *   Fallback: @cf/google/gemma-4-26b-a4b-it
+ *     — Google's latest, cheaper, faster, JSON mode, function calling
+ *
+ * The mock implementation is retained for testing. In production (when
+ * Ai binding is present), the real Workers AI API is called.
  */
 
 import type { Env, ExtractedIntent, AllowedIntent } from '../types';
+
+// ─── Models ───
+const SEALION_MODEL = '@cf/aisingapore/gemma-sea-lion-v4-27b-it';
+const GEMMA4_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 
 // ─── System Prompt ───
 export function buildSystemPrompt(ownerName: string): string {
@@ -46,41 +56,35 @@ Response format (EXACT JSON, no markdown fences):
 // ─── JSON Format ───
 const OUTPUT_SCHEMA_HINT = `\n\nRespond with ONLY this JSON structure (no markdown, no explanation):\n{"intent":"book","confidence":0.95,"params":{"day":"tuesday","time":"15:00","duration_minutes":30,"week":"this","date":null},"response_hint":"Schedule 30 min meeting Tuesday at 3pm"}`;
 
-// ─── Ollama API Call ───
-async function callOllama(
-  endpoint: string,
-  apiKey: string,
+// ─── Workers AI Call ───
+async function callWorkersAI(
+  ai: Ai,
+  model: string,
   systemPrompt: string,
   userMessage: string,
 ): Promise<string> {
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: 'deepseek-v4-pro',
+  const response = await ai.run(
+    model as BaseAiTextGenerationModels,
+    {
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userMessage },
       ],
       temperature: 0.1,
       max_tokens: 300,
-      stream: false,
-    }),
-  });
+      response_format: { type: 'json_object' },
+    },
+  );
 
-  if (!response.ok) {
-    throw new Error(`Ollama API error: ${response.status} ${response.statusText}`);
+  // Workers AI returns response as the raw text content
+  if (typeof response === 'string') return response;
+  
+  // Or as an object with response property
+  if (response && typeof response === 'object' && 'response' in response) {
+    return (response as { response: string }).response;
   }
-
-  const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new Error('Ollama API returned empty response');
-  }
-  return content;
+  
+  throw new Error('Unexpected Workers AI response format');
 }
 
 // ─── Mock LLM (for testing / offline) ───
@@ -227,35 +231,62 @@ function extractDuration(text: string): number | null {
   return 30; // default
 }
 
+// ─── Response Generation via Workers AI ───
+
+export async function generateAIReply(
+  ai: Ai,
+  systemPrompt: string,
+  userContext: string,
+): Promise<string> {
+  try {
+    const response = await ai.run(
+      GEMMA4_MODEL as BaseAiTextGenerationModels,
+      {
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userContext },
+        ],
+        temperature: 0.3,
+        max_tokens: 200,
+      },
+    );
+
+    if (typeof response === 'string') return response;
+    if (response && typeof response === 'object' && 'response' in response) {
+      return (response as { response: string }).response;
+    }
+    return '';
+  } catch {
+    return ''; // silently fail — templates handle the fallback
+  }
+}
+
 // ─── Main Export ───
 
 /**
  * Extract scheduling intent from a user message.
  *
- * For now, uses the mock implementation. To switch to real Ollama,
- * replace the body with the commented-out fetch call.
+ * Uses Workers AI Sea-Lion v4 (Thai-optimized) when Ai binding is available,
+ * falls back to regex-based mock extractor in tests/offline.
  */
 export async function extractIntent(
   env: Env,
   userMessage: string,
   ownerName: string,
 ): Promise<ExtractedIntent> {
-  // TODO: Replace with real Ollama call when API is available:
-  //
-  // const systemPrompt = buildSystemPrompt(ownerName) + OUTPUT_SCHEMA_HINT;
-  // const rawResponse = await callOllama(
-  //   env.OLLAMA_ENDPOINT,
-  //   env.OLLAMA_API_KEY,
-  //   systemPrompt,
-  //   userMessage,
-  // );
-  // return JSON.parse(rawResponse) as ExtractedIntent;
+  // Try Workers AI (Sea-Lion v4 for Thai + SEA languages)
+  const ai = env.AI;
+  if (ai) {
+    try {
+      const systemPrompt = buildSystemPrompt(ownerName) + OUTPUT_SCHEMA_HINT;
+      const rawResponse = await callWorkersAI(ai, SEALION_MODEL, systemPrompt, userMessage);
+      return JSON.parse(rawResponse) as ExtractedIntent;
+    } catch {
+      // Fall through to mock on any error
+    }
+  }
 
-  // ─── Mock implementation ───
-  // Simulate network latency
+  // ─── Mock fallback (tests, offline) ───
   await new Promise(r => setTimeout(r, 0));
-
-  const result = mockExtract(userMessage);
-
-  return result;
+  return mockExtract(userMessage);
 }
