@@ -1,0 +1,24 @@
+{
+  "name": "calendude",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-05-17",
+  "compatibility_flags": [
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": "./public"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "calendude-db",
+      "database_id": "25f92605-c186-4561-b99a-166389bb3d4d"
+    }
+  ],
+  "triggers": {
+    "crons": ["* * * * *"]
+  }
+}
