@@ -162,7 +162,14 @@ async function handleBookIntent(
     };
   }
 
-  // Fully booked — escalate
+  // Fully booked — escalate to owner
+  const slotStr = `${params.day ?? 'requested day'} at ${targetTime}, ${duration}min`;
+  await pushToLine(
+    env,
+    (owner as Record<string, string>).line_user_id,
+    `⚠️ Fully booked: Client wants ${slotStr} but no matching slot found. Want me to suggest a reschedule? Reply "reschedule" to free up a slot.`,
+  );
+
   return {
     type: 'escalated',
     message:
